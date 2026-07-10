@@ -2,6 +2,6 @@ import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
   test: {
-    include: ['server/**/*.test.js', 'web/**/*.test.js'],
+    include: ['server/**/*.test.{js,jsx}', 'web/**/*.test.{js,jsx}'],
   },
 });
