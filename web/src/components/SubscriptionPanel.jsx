@@ -26,12 +26,19 @@ export default function SubscriptionPanel({ project, sub, notify, refresh, onCle
     const n = new Set(s); n.has(ackId) ? n.delete(ackId) : n.add(ackId); return n;
   });
 
+  const dropSelected = (ackIds) =>
+    setSelected((s) => {
+      const n = new Set(s);
+      ackIds.forEach((id) => n.delete(id));
+      return n;
+    });
+
   const doAck = async (ackIds) => {
     try {
       await api.ackMessages(project, sub, ackIds);
       notify(`Acked ${ackIds.length} message(s) — deleted`, 'success');
       setMessages((m) => m.filter((x) => !ackIds.includes(x.ackId)));
-      setSelected(new Set());
+      dropSelected(ackIds);
     } catch (e) { notify(e.message, 'error'); }
   };
 
@@ -40,6 +47,7 @@ export default function SubscriptionPanel({ project, sub, notify, refresh, onCle
       await api.nackMessages(project, sub, ackIds);
       notify(`Nacked ${ackIds.length} message(s) — requeued`, 'info');
       setMessages((m) => m.filter((x) => !ackIds.includes(x.ackId)));
+      dropSelected(ackIds);
     } catch (e) { notify(e.message, 'error'); }
   };
 
