@@ -43,6 +43,9 @@ guaranteed for console-created subscriptions.
 
 ## Develop
 
+Use a current maintained Node release (the repo CI/container image uses Node
+24).
+
 ```bash
 npm install
 npm test                 # vitest: emulator client, api router, browser api client
@@ -53,15 +56,24 @@ npm run dev:web          # vite dev server on :5173, proxies /api to :8680
 ## Publish to Docker Hub
 
 CI (`.github/workflows/docker-publish.yml`) runs the tests, then builds and
-pushes `indritvaka/pubsub-emulator-console:main` on every push to `main`. It
-needs two repository secrets:
+pushes `indritvaka/pubsub-emulator-console:main` on every push to `main`. On
+Git tag pushes, it publishes both the matching Docker tag and `latest` (for
+example, `v1.2.3` → `indritvaka/pubsub-emulator-console:v1.2.3` and
+`indritvaka/pubsub-emulator-console:latest`). The job targets the `prod`
+GitHub environment and expects:
 
-- `DOCKERHUB_USERNAME` — your Docker Hub username (`indritvaka`)
-- `DOCKERHUB_TOKEN` — a Docker Hub access token (Account Settings → Security)
+- `DOCKERHUB_USERNAME` — your Docker Hub username (`indritvaka`), stored as an
+  environment/repository variable or secret
+- `DOCKERHUB_TOKEN` — a Docker Hub access token (Account Settings → Security),
+  stored as an environment/repository secret
 
 To publish manually instead:
 
 ```bash
 docker build -t indritvaka/pubsub-emulator-console:main .
 docker push indritvaka/pubsub-emulator-console:main
+
+# versioned release example
+docker build -t indritvaka/pubsub-emulator-console:v1.2.3 .
+docker push indritvaka/pubsub-emulator-console:v1.2.3
 ```

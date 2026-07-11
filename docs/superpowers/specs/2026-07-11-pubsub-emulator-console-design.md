@@ -3,7 +3,7 @@
 **Date:** 2026-07-11
 **Status:** Approved (pending spec review)
 **Home repo:** standalone open-source repo `pubsub-emulator-console` (app at repo root), MIT-licensed
-**Published as:** `indritvaka/pubsub-emulator-console:main` (Docker Hub, branch-tagged), via GitHub Actions
+**Published as:** `indritvaka/pubsub-emulator-console:main` plus matching Git tags (Docker Hub), via GitHub Actions
 
 ## Problem
 
@@ -39,7 +39,7 @@ to Docker Hub so any project's local stack can consume it.
 
 ## Architecture
 
-Single container, multi-stage `node:20-alpine` image.
+Single container, multi-stage `node:24-alpine` image.
 
 ```
 Browser ──HTTP──▶ Express (:8680)
@@ -175,8 +175,9 @@ pubsub-emulator-console/
 ```
 
 - GitHub Actions (`docker-publish.yml`) runs `npm test`, then builds and pushes
-  `indritvaka/pubsub-emulator-console:main` on push to `main`, using repo secrets
-  `DOCKERHUB_USERNAME` / `DOCKERHUB_TOKEN`.
+  `indritvaka/pubsub-emulator-console:main` on push to `main`, and publishes the
+  matching image tag on Git tag pushes, using `DOCKERHUB_USERNAME` /
+  `DOCKERHUB_TOKEN` from GitHub repository/environment configuration.
 - Also buildable/pushable manually via `docker build`/`docker push`, documented
   in the README.
 

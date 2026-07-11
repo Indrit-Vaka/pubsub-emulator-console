@@ -3,21 +3,54 @@ name: docker-publish
 on:
   push:
     branches: [main]
+    tags: ['*']
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   test-and-publish:
     runs-on: ubuntu-latest
+    environment: prod
+    env:
+      DOCKERHUB_USERNAME: ${{ vars.DOCKERHUB_USERNAME || secrets.DOCKERHUB_USERNAME }}
+      DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
-          node-version: '20'
+          node-version: '24'
           cache: npm
 
       - run: npm ci
       - run: npm test
+
+      - name: Validate Docker Hub credentials
+        run: |
+          test -n "$DOCKERHUB_USERNAME" || { echo "Missing DOCKERHUB_USERNAME. Set it as a repository/environment variable or secret."; exit 1; }
+          test -n "$DOCKERHUB_TOKEN" || { echo "Missing DOCKERHUB_TOKEN. Set it as a repository/environment secret."; exit 1; }
+
+      - name: Determine image tags
+        id: image_tags
+        run: |
+          if [ "$GITHUB_REF_TYPE" = "branch" ]; then
+            TAGS="indritvaka/pubsub-emulator-console:$GITHUB_REF_NAME"
+          elif [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            IMAGE_TAG=$(printf '%s' "$GITHUB_REF_NAME" | tr '/' '-')
+            TAGS=$(printf '%s\n%s\n' \
+              "indritvaka/pubsub-emulator-console:$IMAGE_TAG" \
+              "indritvaka/pubsub-emulator-console:latest")
+          else
+            echo "Unsupported ref type: $GITHUB_REF_TYPE"
+            exit 1
+          fi
+
+          test -n "$TAGS" || { echo "Resolved empty Docker image tags."; exit 1; }
+          echo "value<<EOF" >> "$GITHUB_OUTPUT"
+          printf '%s\n' "$TAGS" >> "$GITHUB_OUTPUT"
+          echo "EOF" >> "$GITHUB_OUTPUT"
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
@@ -25,12 +58,12 @@ jobs:
       - name: Log in to Docker Hub
         uses: docker/login-action@v3
         with:
-          username: ${{ secrets.DOCKERHUB_USERNAME }}
-          password: ${{ secrets.DOCKERHUB_TOKEN }}
+          username: ${{ env.DOCKERHUB_USERNAME }}
+          password: ${{ env.DOCKERHUB_TOKEN }}
 
       - name: Build and push
         uses: docker/build-push-action@v6
         with:
           context: .
           push: true
-          tags: indritvaka/pubsub-emulator-console:main
+          tags: ${{ steps.image_tags.outputs.value }}

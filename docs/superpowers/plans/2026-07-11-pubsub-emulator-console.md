@@ -3,18 +3,17 @@
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Build a reusable, single-container local Pub/Sub console (publish, peek, pull, ack/nack, purge, manage topics & subscriptions) published as `indritvaka/pubsub-emulator-console`, and wire it into the teo reno local stack in place of the read-only `echocode` UI.
+**Architecture:** One `node:24-alpine` container. An Express backend serves a pre-built React/Vite SPA and proxies `/api/*` calls to the Pub/Sub **emulator** REST API (`PUBSUB_EMULATOR_HOST`). The proxy exists to bypass the emulator's missing CORS and to add semantics the raw API lacks (non-destructive **peek** = pull-then-nack, base64 encode/decode of message data).
 
-**Architecture:** One `node:20-alpine` container. An Express backend serves a pre-built React/Vite SPA and proxies `/api/*` calls to the Pub/Sub **emulator** REST API (`PUBSUB_EMULATOR_HOST`). The proxy exists to bypass the emulator's missing CORS and to add semantics the raw API lacks (non-destructive **peek** = pull-then-nack, base64 encode/decode of message data).
-
-**Tech Stack:** Node 20, Express 4, React 18, Vite 5, Vitest 2, supertest. Docker multi-stage build.
+**Tech Stack:** Node 24, Express 4, React 18, Vite 5, Vitest 2, supertest. Docker multi-stage build.
 
 ## Global Constraints
 
-- Node 20; ES modules everywhere (`"type": "module"` in package.json).
+- Node 24; ES modules everywhere (`"type": "module"` in package.json).
 - **Express `^4`** (not 5) — the SPA fallback route uses `app.get('*', …)`, which Express 5's path parser rejects.
 - Runtime image installs **only** production deps (express); React/Vite/Vitest are devDependencies used at build/test time.
 - Standalone **open-source** repo `pubsub-emulator-console`; the app lives at the repo root (Docker build context = `.`). MIT-licensed.
-- Published image: `indritvaka/pubsub-emulator-console:main` (Docker Hub, branch tag), built by GitHub Actions on push to `main`.
+- Published image: `indritvaka/pubsub-emulator-console:main` plus matching Git tags on Docker Hub, built by GitHub Actions on pushes to `main` and Git tags.
 - Container listens on `PORT` (default `8680`). Config env: `PUBSUB_EMULATOR_HOST` (default `localhost:8086`), `GCP_PROJECT_IDS` (comma-separated), `PORT`.
 - No authentication — localhost dev tool only.
 - Message `data` crosses the `/api` boundary as UTF-8 text; base64 encode/decode happens only at the emulator boundary (in `server/pubsub.js`).
@@ -77,7 +76,7 @@ The heart of the backend: pure functions that map each operation to the emulator
 - Test: `server/pubsub.test.js`
 
 **Interfaces:**
-- Consumes: nothing (Node 20 global `fetch`, `Buffer`).
+- Consumes: nothing (Node 24 global `fetch`, `Buffer`).
 - Produces (all return `{ ok, status, data }`):
   - `callEmulator(path, { method, body }) -> {ok,status,data}`
   - `listTopics(projectId)`, `createTopic(projectId, id)`, `deleteTopic(projectId, id)`
@@ -1217,7 +1216,7 @@ docs
 # syntax=docker/dockerfile:1
 
 # ---- build stage: compile the SPA ----
-FROM node:20-alpine AS build
+FROM node:24-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
@@ -1226,7 +1225,7 @@ COPY web ./web
 RUN npm run build
 
 # ---- runtime stage: express serving dist + /api proxy ----
-FROM node:20-alpine AS runtime
+FROM node:24-alpine AS runtime
 WORKDIR /app
 ENV NODE_ENV=production
 ENV PORT=8680
@@ -1246,34 +1245,65 @@ name: docker-publish
 on:
   push:
     branches: [main]
+    tags: ['*']
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   test-and-publish:
     runs-on: ubuntu-latest
+    environment: prod
+    env:
+      DOCKERHUB_USERNAME: ${{ vars.DOCKERHUB_USERNAME || secrets.DOCKERHUB_USERNAME }}
+      DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
-          node-version: '20'
+          node-version: '24'
           cache: npm
 
       - run: npm ci
       - run: npm test
 
+      - name: Validate Docker Hub credentials
+        run: |
+          test -n "$DOCKERHUB_USERNAME" || { echo "Missing DOCKERHUB_USERNAME. Set it as a repository/environment variable or secret."; exit 1; }
+          test -n "$DOCKERHUB_TOKEN" || { echo "Missing DOCKERHUB_TOKEN. Set it as a repository/environment secret."; exit 1; }
+
+      - name: Determine image tag
+        id: image_tag
+        run: |
+          if [ "$GITHUB_REF_TYPE" = "branch" ]; then
+            IMAGE_TAG="$GITHUB_REF_NAME"
+          elif [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            IMAGE_TAG=$(printf '%s' "$GITHUB_REF_NAME" | tr '/' '-')
+          else
+            echo "Unsupported ref type: $GITHUB_REF_TYPE"
+            exit 1
+          fi
+
+          test -n "$IMAGE_TAG" || { echo "Resolved empty Docker image tag."; exit 1; }
+          echo "value=$IMAGE_TAG" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
       - name: Log in to Docker Hub
         uses: docker/login-action@v3
         with:
-          username: ${{ secrets.DOCKERHUB_USERNAME }}
-          password: ${{ secrets.DOCKERHUB_TOKEN }}
+          username: ${{ env.DOCKERHUB_USERNAME }}
+          password: ${{ env.DOCKERHUB_TOKEN }}
 
       - name: Build and push
         uses: docker/build-push-action@v6
         with:
           context: .
           push: true
-          tags: indritvaka/pubsub-emulator-console:main
+          tags: indritvaka/pubsub-emulator-console:${{ steps.image_tag.outputs.value }}
 ```
 
 Note: this requires two repo secrets — `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN` (a Docker Hub access token). Document that in the README (Step 6).
