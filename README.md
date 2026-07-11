@@ -9,13 +9,19 @@ MIT-licensed. Contributions welcome.
 ## Run
 
 ```bash
-docker run -d -p 8680:8680 \
+docker run -d -p 127.0.0.1:8680:8680 \
   -e PUBSUB_EMULATOR_HOST=<emulator-host>:8086 \
   -e GCP_PROJECT_IDS=teo-local \
   indritvaka/pubsub-emulator-console:main
 ```
 
 Open http://localhost:8680.
+
+> **Bind to loopback.** This console has **no authentication** and can delete
+> topics/subscriptions and purge backlogs, so keep it off public interfaces.
+> The example binds to `127.0.0.1` on purpose — a plain `-p 8680:8680` publishes
+> on `0.0.0.0` (all interfaces). In Docker Compose, put it on an internal network
+> or map `127.0.0.1:8680:8680`.
 
 ## Configuration
 
@@ -25,11 +31,15 @@ Open http://localhost:8680.
 | `GCP_PROJECT_IDS` | (required) | comma-separated project ids to show |
 | `PORT` | `8680` | port the console listens on |
 
-## Limitation
+## Limitations
 
 The emulator does not expose exact backlog/undelivered counts (a Cloud
 Monitoring metric, absent locally). The console shows the count of messages a
 **peek/pull** returned, never a fabricated "N in backlog" badge.
+
+Ordering keys are passed through and displayed faithfully, but subscriptions
+created here are not made ordering-enabled, so ordered delivery is not
+guaranteed for console-created subscriptions.
 
 ## Develop
 
