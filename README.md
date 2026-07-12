@@ -4,7 +4,7 @@ A single-container web console for a Google Pub/Sub **emulator**. Publish, peek
 (non-destructive), pull, ack (delete) / nack (requeue), purge, and manage topics
 and subscriptions. Built for local development — no auth, localhost only.
 
-MIT-licensed. Contributions welcome.
+Built by [Indrit Vaka](https://indritvaka.com). MIT-licensed. Contributions welcome.
 
 ## Why this exists
 
@@ -162,6 +162,32 @@ PUBSUB_EMULATOR_HOST=localhost:8086 GCP_PROJECT_IDS=local-dev npm run dev:server
 npm run dev:web          # vite dev server on :5173, proxies /api to :8680
 ```
 
+To seed a running emulator with a few demo topics/subscriptions:
+
+```bash
+PUBSUB_EMULATOR_HOST=localhost:8086 PROJECT=local-dev npm run seed
+```
+
+### Local stack with Docker Compose (build from source)
+
+`docker-compose.dev.yml` runs the Pub/Sub emulator alongside the console
+**built from this repo**, so you can exercise your changes end to end:
+
+```bash
+# emulator + console, built from source, at http://localhost:8680
+docker compose -f docker-compose.dev.yml up --build
+
+# same, but also seed demo topics/subscriptions so the console has data
+docker compose -f docker-compose.dev.yml --profile seed up --build
+```
+
+(This is separate from the production Compose example above, which pulls the
+published image instead of building locally.)
+
+## Author
+
+Created and maintained by **Indrit Vaka** — [indritvaka.com](https://indritvaka.com).
+
 ## Publish to Docker Hub
 
 CI (`.github/workflows/docker-publish.yml`) runs the tests, then builds and
@@ -240,6 +266,7 @@ bound to loopback or kept on an internal Docker network.
 - Source repository: `https://github.com/Indrit-Vaka/pubsub-emulator-console`
 - Issue tracker: `https://github.com/Indrit-Vaka/pubsub-emulator-console/issues`
 - Documentation: `https://github.com/Indrit-Vaka/pubsub-emulator-console#readme`
+- Docker image: `https://hub.docker.com/r/indritvaka/pubsub-emulator-console`
 
 ### Docker Hub image gallery placeholders
 

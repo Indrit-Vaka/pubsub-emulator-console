@@ -1,0 +1,44 @@
+# Local development stack: Pub/Sub emulator + console built from source.
+#
+#   docker compose -f docker-compose.dev.yml up --build            # emulator + console
+#   docker compose -f docker-compose.dev.yml --profile seed up --build   # also seed demo data
+#
+# Console: http://localhost:8680  (bound to loopback; it has no auth)
+services:
+  pubsub-emulator:
+    image: gcr.io/google.com/cloudsdktool/google-cloud-cli:emulators
+    command: >
+      gcloud beta emulators pubsub start
+      --host-port=0.0.0.0:8086
+      --project=demo
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8086 || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 10s
+
+  pubsub-console:
+    build: .
+    depends_on:
+      pubsub-emulator:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8680:8680"
+    environment:
+      PUBSUB_EMULATOR_HOST: pubsub-emulator:8086
+      GCP_PROJECT_IDS: demo
+
+  # Optional: seed demo topics/subscriptions. Enabled only with `--profile seed`.
+  seed:
+    image: curlimages/curl:latest
+    profiles: ["seed"]
+    depends_on:
+      pubsub-emulator:
+        condition: service_healthy
+    environment:
+      PUBSUB_EMULATOR_HOST: pubsub-emulator:8086
+      PROJECT: demo
+    volumes:
+      - ./scripts/seed.sh:/seed.sh:ro
+    entrypoint: ["sh", "/seed.sh"]
