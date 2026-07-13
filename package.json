@@ -3,23 +3,26 @@
   "version": "1.0.0",
   "private": true,
   "license": "MIT",
+  "author": "Indrit Vaka <indrit.vaka@gmail.com> (https://indritvaka.com)",
+  "homepage": "https://github.com/Indrit-Vaka/pubsub-emulator-console#readme",
   "type": "module",
   "scripts": {
     "dev:web": "vite",
     "dev:server": "node server/index.js",
     "build": "vite build",
     "start": "node server/index.js",
+    "seed": "sh scripts/seed.sh",
     "test": "vitest run"
   },
   "dependencies": {
     "express": "^4.19.2"
   },
   "devDependencies": {
-    "@vitejs/plugin-react": "^4.3.1",
+    "@vitejs/plugin-react": "^6.0.3",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "supertest": "^7.0.0",
-    "vite": "^5.4.0",
-    "vitest": "^2.1.0"
+    "vite": "^8.1.4",
+    "vitest": "^4.1.10"
   }
 }

@@ -50,6 +50,10 @@ export default function Sidebar({ projects, project, onProject, topics, subscrip
           ))}
         </ul>
       </div>
+
+      <footer className="credit">
+        Built by <a href="https://indritvaka.com" target="_blank" rel="noreferrer">Indrit Vaka</a>
+      </footer>
     </aside>
   );
 }
