@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
 import * as api from '../api.js';
+import { getPref, setPref } from '../prefs.js';
 
 const emptyAttrs = [{ key: '', value: '' }];
+const KEEP_VALUES_PREF = 'pubsub-console:keep-publish-values';
 
 export default function TopicPanel({ project, topic, subscriptions, notify, refresh, onSelect }) {
   const [data, setData] = useState('');
@@ -9,6 +11,9 @@ export default function TopicPanel({ project, topic, subscriptions, notify, refr
   const [orderingKey, setOrderingKey] = useState('');
   const [newSub, setNewSub] = useState('');
   const [busy, setBusy] = useState(false);
+  const [keepValues, setKeepValues] = useState(() => getPref(KEEP_VALUES_PREF, false));
+
+  const toggleKeepValues = (v) => { setKeepValues(v); setPref(KEEP_VALUES_PREF, v); };
 
   const children = subscriptions.filter((s) => s.topic === topic);
 
@@ -27,7 +32,7 @@ export default function TopicPanel({ project, topic, subscriptions, notify, refr
       const attributes = Object.fromEntries(attrs.filter((a) => a.key).map((a) => [a.key, a.value]));
       const res = await api.publish(project, topic, { data, attributes, orderingKey: orderingKey || undefined });
       notify(`Published (id ${res.messageIds?.[0] ?? '?'})`, 'success');
-      setData(''); setAttrs(emptyAttrs); setOrderingKey('');
+      if (!keepValues) { setData(''); setAttrs(emptyAttrs); setOrderingKey(''); }
     } catch (e) { notify(e.message, 'error'); } finally { setBusy(false); }
   };
 
@@ -78,7 +83,13 @@ export default function TopicPanel({ project, topic, subscriptions, notify, refr
           <input value={orderingKey} onChange={(e) => setOrderingKey(e.target.value)} />
         </label>
 
-        <button className="primary" disabled={busy} onClick={doPublish}>Publish</button>
+        <div className="publish-actions">
+          <button className="primary" disabled={busy} onClick={doPublish}>Publish</button>
+          <label className="checkbox">
+            <input type="checkbox" checked={keepValues} onChange={(e) => toggleKeepValues(e.target.checked)} />
+            <span>Keep values after publishing</span>
+          </label>
+        </div>
       </div>
 
       <div className="card">
