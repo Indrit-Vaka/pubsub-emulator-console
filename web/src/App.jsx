@@ -54,7 +54,8 @@ export default function App() {
       <main className="content">
         {!selection && <div className="empty">Select a topic or subscription, or create one.</div>}
         {selection?.type === 'topic' && (
-          <TopicPanel project={project} topic={selection.name} subscriptions={subscriptions}
+          <TopicPanel key={`topic:${project}/${selection.name}`}
+            project={project} topic={selection.name} subscriptions={subscriptions}
             notify={notify} refresh={refresh} onSelect={setSelection} />
         )}
         {selection?.type === 'sub' && (

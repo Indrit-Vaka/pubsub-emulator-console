@@ -1,17 +1,29 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import * as api from '../api.js';
 import { getPref, setPref } from '../prefs.js';
 
 const emptyAttrs = [{ key: '', value: '' }];
 const KEEP_VALUES_PREF = 'pubsub-console:keep-publish-values';
+const draftKeyFor = (project, topic) => `pubsub-console:publish-draft:${project}/${topic}`;
 
 export default function TopicPanel({ project, topic, subscriptions, notify, refresh, onSelect }) {
-  const [data, setData] = useState('');
-  const [attrs, setAttrs] = useState(emptyAttrs);
-  const [orderingKey, setOrderingKey] = useState('');
+  // Per-topic draft: restored on mount so navigating away and back (or a reload)
+  // keeps the in-progress message. The panel is keyed by topic in App, so this
+  // initializer re-runs for each topic.
+  const draftKey = draftKeyFor(project, topic);
+  const [data, setData] = useState(() => getPref(draftKey, {}).data ?? '');
+  const [attrs, setAttrs] = useState(() => {
+    const saved = getPref(draftKey, {}).attrs;
+    return Array.isArray(saved) && saved.length ? saved : emptyAttrs;
+  });
+  const [orderingKey, setOrderingKey] = useState(() => getPref(draftKey, {}).orderingKey ?? '');
   const [newSub, setNewSub] = useState('');
   const [busy, setBusy] = useState(false);
   const [keepValues, setKeepValues] = useState(() => getPref(KEEP_VALUES_PREF, false));
+
+  useEffect(() => {
+    setPref(draftKey, { data, attrs, orderingKey });
+  }, [draftKey, data, attrs, orderingKey]);
 
   const toggleKeepValues = (v) => { setKeepValues(v); setPref(KEEP_VALUES_PREF, v); };
 
