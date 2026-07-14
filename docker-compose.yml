@@ -3,16 +3,18 @@
 #   docker compose -f docker-compose.dev.yml up --build            # emulator + console
 #   docker compose -f docker-compose.dev.yml --profile seed up --build   # also seed demo data
 #
-# Console: http://localhost:8680  (bound to loopback; it has no auth)
+# Console: http://localhost:${CONSOLE_PORT:-8680}  (bound to loopback; it has no auth)
+#
+# Port overrides live in a .env file next to this compose file (copy .env.example).
 services:
   pubsub-emulator:
     image: gcr.io/google.com/cloudsdktool/google-cloud-cli:emulators
     command: >
       gcloud beta emulators pubsub start
-      --host-port=0.0.0.0:8086
+      --host-port=0.0.0.0:${PUBSUB_EMULATOR_PORT:-8086}
       --project=demo
     healthcheck:
-      test: ["CMD-SHELL", "curl -sf http://localhost:8086 || exit 1"]
+      test: ["CMD-SHELL", "curl -sf http://localhost:${PUBSUB_EMULATOR_PORT:-8086} || exit 1"]
       interval: 5s
       timeout: 3s
       retries: 12
@@ -24,9 +26,9 @@ services:
       pubsub-emulator:
         condition: service_healthy
     ports:
-      - "127.0.0.1:8680:8680"
+      - "127.0.0.1:${CONSOLE_PORT:-8680}:8680"
     environment:
-      PUBSUB_EMULATOR_HOST: pubsub-emulator:8086
+      PUBSUB_EMULATOR_HOST: pubsub-emulator:${PUBSUB_EMULATOR_PORT:-8086}
       GCP_PROJECT_IDS: demo
 
   # Optional: seed demo topics/subscriptions. Enabled only with `--profile seed`.
@@ -37,7 +39,7 @@ services:
       pubsub-emulator:
         condition: service_healthy
     environment:
-      PUBSUB_EMULATOR_HOST: pubsub-emulator:8086
+      PUBSUB_EMULATOR_HOST: pubsub-emulator:${PUBSUB_EMULATOR_PORT:-8086}
       PROJECT: demo
     volumes:
       - ./scripts/seed.sh:/seed.sh:ro
