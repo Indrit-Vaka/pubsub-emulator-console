@@ -263,10 +263,10 @@ bound to loopback or kept on an internal Docker network.
 
 ### Repository links
 
-- Source repository: `https://github.com/Indrit-Vaka/pubsub-emulator-console`
-- Issue tracker: `https://github.com/Indrit-Vaka/pubsub-emulator-console/issues`
-- Documentation: `https://github.com/Indrit-Vaka/pubsub-emulator-console#readme`
-- Docker image: `https://hub.docker.com/r/indritvaka/pubsub-emulator-console`
+- Source repository: https://github.com/Indrit-Vaka/pubsub-emulator-console
+- Issue tracker: https://github.com/Indrit-Vaka/pubsub-emulator-console/issues
+- Documentation: https://github.com/Indrit-Vaka/pubsub-emulator-console#readme
+- Docker image: https://hub.docker.com/r/indritvaka/pubsub-emulator-console
 
 ### Docker Hub image gallery placeholders
 
