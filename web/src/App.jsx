@@ -59,8 +59,8 @@ export default function App() {
             notify={notify} refresh={refresh} onSelect={setSelection} />
         )}
         {selection?.type === 'sub' && (
-          <SubscriptionPanel project={project} sub={selection.name}
-            notify={notify} refresh={refresh} onCleared={() => setSelection(null)} />
+          <SubscriptionPanel project={project} sub={selection.name} subscriptions={subscriptions}
+            notify={notify} refresh={refresh} onSelect={setSelection} onCleared={() => setSelection(null)} />
         )}
       </main>
       <Toasts toasts={toasts} />
