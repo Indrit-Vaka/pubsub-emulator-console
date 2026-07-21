@@ -5,10 +5,10 @@
 }
 * { box-sizing: border-box; }
 body { margin: 0; font-family: system-ui, sans-serif; background: var(--bg); color: var(--text); }
-.layout { display: grid; grid-template-columns: 320px 1fr; min-height: 100vh; }
-.sidebar { background: var(--panel); border-right: 1px solid var(--edge); padding: 18px; overflow-y: auto; }
+.layout { display: grid; grid-template-columns: 320px 1fr; grid-template-rows: 100vh; height: 100vh; overflow: hidden; }
+.sidebar { background: var(--panel); border-right: 1px solid var(--edge); padding: 18px; overflow-y: auto; min-height: 0; }
 .brand { font-size: 15px; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
-.content { padding: 24px 28px; overflow-y: auto; }
+.content { padding: 24px 28px; overflow-y: auto; min-height: 0; }
 .empty { color: var(--muted); margin-top: 40px; text-align: center; }
 .field { display: flex; flex-direction: column; gap: 4px; margin: 10px 0; }
 .field > span { font-size: 12px; color: var(--muted); }
@@ -50,6 +50,8 @@ table.messages { width: 100%; border-collapse: collapse; margin-top: 14px; font-
 .mono { font-family: var(--mono); color: var(--muted); }
 .messages pre { margin: 0; white-space: pre-wrap; word-break: break-word; max-width: 340px; }
 .messages pre.json { color: var(--ok); }
+.cell-actions { display: flex; gap: 12px; margin-top: 6px; }
+.cell-actions button.link { font-size: 12px; }
 .chip { display: inline-block; background: var(--edge); border-radius: 6px; padding: 1px 6px; margin: 1px; font-size: 11px; }
 .row-actions { display: flex; gap: 6px; }
 .muted { color: var(--muted); }

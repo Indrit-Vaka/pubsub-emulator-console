@@ -1,10 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import * as api from '../api.js';
-import { getPref, setPref } from '../prefs.js';
+import { getPref, setPref, draftKeyFor } from '../prefs.js';
 
 const emptyAttrs = [{ key: '', value: '' }];
 const KEEP_VALUES_PREF = 'pubsub-console:keep-publish-values';
-const draftKeyFor = (project, topic) => `pubsub-console:publish-draft:${project}/${topic}`;
 
 export default function TopicPanel({ project, topic, subscriptions, notify, refresh, onSelect }) {
   // Per-topic draft: restored on mount so navigating away and back (or a reload)

@@ -19,3 +19,7 @@ export function setPref(key, value) {
     // Ignore — persistence is best-effort.
   }
 }
+
+// Storage key for a topic's in-progress publish draft. Shared so other panels
+// (e.g. a subscription's "Quick use") can seed the same draft the TopicPanel reads.
+export const draftKeyFor = (project, topic) => `pubsub-console:publish-draft:${project}/${topic}`;

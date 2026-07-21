@@ -1,14 +1,54 @@
 import React, { useState } from 'react';
 import * as api from '../api.js';
+import { setPref, draftKeyFor } from '../prefs.js';
 
 const isJson = (s) => { try { JSON.parse(s); return true; } catch { return false; } };
 
-export default function SubscriptionPanel({ project, sub, notify, refresh, onCleared }) {
+const copyText = async (text) => {
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text ?? '');
+      return true;
+    }
+  } catch { /* fall through to legacy path */ }
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = text ?? '';
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    const ok = document.execCommand('copy');
+    document.body.removeChild(ta);
+    return ok;
+  } catch { return false; }
+};
+
+export default function SubscriptionPanel({ project, sub, subscriptions, notify, refresh, onSelect, onCleared }) {
   const [messages, setMessages] = useState([]);
   const [mode, setMode] = useState(null);            // 'peek' | 'pull' | null
   const [selected, setSelected] = useState(new Set());
   const [maxMessages, setMaxMessages] = useState(10);
   const [busy, setBusy] = useState(false);
+
+  const topic = subscriptions?.find((s) => s.name === sub)?.topic;
+
+  const copyData = async (data) => {
+    const ok = await copyText(data);
+    notify(ok ? 'Copied message body to clipboard' : 'Copy failed', ok ? 'success' : 'error');
+  };
+
+  const quickUse = (m) => {
+    if (!topic) { notify('Cannot resolve the topic for this subscription', 'error'); return; }
+    const attrs = Object.entries(m.attributes || {}).map(([key, value]) => ({ key, value }));
+    setPref(draftKeyFor(project, topic), {
+      data: m.data ?? '',
+      attrs: attrs.length ? attrs : [{ key: '', value: '' }],
+      orderingKey: m.orderingKey || '',
+    });
+    notify(`Loaded message into topic ${topic}`, 'info');
+    onSelect({ type: 'topic', name: topic });
+  };
 
   const load = async (which) => {
     setBusy(true);
@@ -25,6 +65,9 @@ export default function SubscriptionPanel({ project, sub, notify, refresh, onCle
   const toggle = (ackId) => setSelected((s) => {
     const n = new Set(s); n.has(ackId) ? n.delete(ackId) : n.add(ackId); return n;
   });
+
+  const toggleAll = () => setSelected((s) =>
+    s.size === messages.length ? new Set() : new Set(messages.map((m) => m.ackId)));
 
   const dropSelected = (ackIds) =>
     setSelected((s) => {
@@ -64,6 +107,8 @@ export default function SubscriptionPanel({ project, sub, notify, refresh, onCle
   };
 
   const ackable = mode === 'pull';
+  const allSelected = messages.length > 0 && selected.size === messages.length;
+  const someSelected = selected.size > 0 && !allSelected;
 
   return (
     <section className="panel">
@@ -80,7 +125,10 @@ export default function SubscriptionPanel({ project, sub, notify, refresh, onCle
         <button disabled={busy} onClick={() => load('peek')}>Peek (non-destructive)</button>
         <button disabled={busy} onClick={() => load('pull')}>Pull (consume)</button>
         {ackable && selected.size > 0 && (
-          <button className="primary" onClick={() => doAck([...selected])}>Ack selected ({selected.size})</button>
+          <>
+            <button className="primary" onClick={() => doAck([...selected])}>Ack selected ({selected.size})</button>
+            <button onClick={() => doNack([...selected])}>Nack selected ({selected.size})</button>
+          </>
         )}
       </div>
 
@@ -94,7 +142,14 @@ export default function SubscriptionPanel({ project, sub, notify, refresh, onCle
       <table className="messages">
         <thead>
           <tr>
-            {ackable && <th></th>}
+            {ackable && (
+              <th>
+                <input type="checkbox" title="Select all"
+                  checked={allSelected}
+                  ref={(el) => { if (el) el.indeterminate = someSelected; }}
+                  onChange={toggleAll} />
+              </th>
+            )}
             <th>messageId</th><th>publishTime</th><th>orderingKey</th><th>attributes</th><th>data</th>
             {ackable && <th></th>}
           </tr>
@@ -110,7 +165,17 @@ export default function SubscriptionPanel({ project, sub, notify, refresh, onCle
               <td className="mono">{m.publishTime}</td>
               <td className="mono">{m.orderingKey}</td>
               <td>{Object.entries(m.attributes).map(([k, v]) => <span className="chip" key={k}>{k}={v}</span>)}</td>
-              <td><pre className={isJson(m.data) ? 'json' : ''}>{m.data}</pre></td>
+              <td>
+                <pre className={isJson(m.data) ? 'json' : ''}>{m.data}</pre>
+                <div className="cell-actions">
+                  <button className="link" type="button" onClick={() => copyData(m.data)}>Copy</button>
+                  {topic && (
+                    <button className="link" type="button" title={`Fill publish form on topic ${topic}`} onClick={() => quickUse(m)}>
+                      Quick use →
+                    </button>
+                  )}
+                </div>
+              </td>
               {ackable && (
                 <td className="row-actions">
                   <button title="Acknowledge = delete" onClick={() => doAck([m.ackId])}>Ack</button>

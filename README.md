@@ -32,6 +32,9 @@ browser UI.
 - Pull messages from subscriptions
 - Ack messages
 - Nack / requeue messages
+- Bulk-select messages (select-all) to ack or nack in one click
+- Copy a message body to the clipboard
+- "Quick use" a pulled message to pre-fill the publish form on its topic
 - Purge subscription backlogs
 - Create and delete topics
 - Create and delete subscriptions
