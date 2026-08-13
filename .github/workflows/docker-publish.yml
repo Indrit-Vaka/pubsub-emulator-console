@@ -67,3 +67,16 @@ jobs:
           context: .
           push: true
           tags: ${{ steps.image_tags.outputs.value }}
+
+      # Deliberately the last step: the image is already pushed by this point, so
+      # a failure to sync the listing text never blocks a release. Runs only on
+      # `main` so a tag build cannot publish an older branch's copy.
+      - name: Sync Docker Hub description
+        if: github.ref == 'refs/heads/main'
+        uses: peter-evans/dockerhub-description@v4
+        with:
+          username: ${{ env.DOCKERHUB_USERNAME }}
+          password: ${{ env.DOCKERHUB_TOKEN }}
+          repository: indritvaka/pubsub-emulator-console
+          readme-filepath: ./DOCKERHUB.md
+          short-description: 'Web UI for the Google Pub/Sub emulator: publish, peek, pull, ack/nack, purge, manage topics & subs'

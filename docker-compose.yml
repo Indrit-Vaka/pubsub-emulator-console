@@ -1,9 +1,12 @@
 # Local development stack: Pub/Sub emulator + console built from source.
 #
-#   docker compose -f docker-compose.dev.yml up --build            # emulator + console
-#   docker compose -f docker-compose.dev.yml --profile seed up --build   # also seed demo data
+#   docker compose up --build                    # emulator + console
+#   docker compose --profile seed up --build     # also seed demo data
 #
 # Console: http://localhost:${CONSOLE_PORT:-8680}  (bound to loopback; it has no auth)
+#
+# The emulator defaults to 8086, not Google's documented 8085, because gcloud
+# itself uses 8085 for the `gcloud auth login` callback server.
 #
 # Port overrides live in a .env file next to this compose file (copy .env.example).
 services:
