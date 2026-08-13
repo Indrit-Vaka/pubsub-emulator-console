@@ -227,14 +227,20 @@ GitHub environment and expects:
 
 - `DOCKERHUB_USERNAME` — your Docker Hub username (`indritvaka`), stored as an
   environment/repository variable or secret
-- `DOCKERHUB_TOKEN` — a Docker Hub access token (Account Settings → Security),
-  stored as an environment/repository secret
+- `DOCKERHUB_TOKEN` — a Docker Hub personal access token (Account Settings →
+  Personal access tokens), stored as an environment/repository secret. It needs
+  **Read, Write, Delete** scope, not just Read & Write — see below.
 
 On `main` the same job also pushes [`DOCKERHUB.md`](DOCKERHUB.md) to the Docker
 Hub repository page as its overview text, so the listing can no longer drift from
 the repo. That step runs last, after the image push, so a failure to update the
-description cannot block a release. The Docker Hub description API needs a token
-with **write** scope — if the step returns 401/403, the token is read-only.
+description cannot block a release.
+
+Updating the description goes through the Docker Hub API (`hub.docker.com`),
+which is a different service from the registry that `docker push` talks to, and
+it demands a broader token. A `Read & Write` token pushes images fine but is
+rejected here: the log shows `Acquiring token` succeeding and then the `PATCH`
+returning **403 Forbidden**. The fix is a token with `Read, Write, Delete`.
 
 To publish manually instead:
 
